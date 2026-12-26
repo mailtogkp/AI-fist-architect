@@ -1,0 +1,60 @@
+name: Create Azure Blob Storage
+
+on:
+  workflow_dispatch:
+    inputs:
+      resource_group:
+        description: 'Azure Resource Group name'
+        required: true
+        default: 'rg-gunjan-ai'
+      location:
+        description: 'Azure region'
+        required: true
+        default: 'centralindia'
+      storage_account_name:
+        description: 'Storage account name (3-24 lowercase letters/numbers only)'
+        required: true
+        default: 'gunjanaiblob9923'
+      container_name:
+        description: 'Blob container name'
+        required: true
+        default: 'datasets'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  provision-blob-storage:
+    runs-on: ubuntu-latest
+    environment: blobstoragename-oidcgithub9923
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Login to Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Create resource group and blob storage
+        run: |
+          az group create \
+            --name "${{ inputs.resource_group }}" \
+            --location "${{ inputs.location }}"
+
+          az storage account create \
+            --name "${{ inputs.storage_account_name }}" \
+            --resource-group "${{ inputs.resource_group }}" \
+            --location "${{ inputs.location }}" \
+            --kind StorageV2 \
+            --sku Standard_LRS \
+            --allow-blob-public-access false \
+            --min-tls-version TLS1_2
+
+          az storage container create \
+            --account-name "${{ inputs.storage_account_name }}" \
+            --name "${{ inputs.container_name }}" \
+            --auth-mode login
