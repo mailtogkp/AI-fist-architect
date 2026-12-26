@@ -27,7 +27,7 @@ permissions:
 jobs:
   provision-blob-storage:
     runs-on: ubuntu-latest
-    environment: blobstoragename-oidcgithub9923
+    environment: oidc
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
