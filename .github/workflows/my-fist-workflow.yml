@@ -1,23 +1,55 @@
 # File: .github/workflows/workflow.yml
-- name: Run Azure Login with User-assigned Managed Identity
-  on: [push]
+# GitHub-hosted ubuntu-latest runners should use OIDC with SERVICE_PRINCIPAL,
+# not auth-type: IDENTITY (which requires a properly configured self-hosted Azure runner).
+# Required GitHub Actions secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID,
+# AZURE_SUBSCRIPTION_ID.
+# Configure a matching federated identity credential in Microsoft Entra ID.
 
-  jobs:
+name: Azure Login and Verify
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Azure login
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required Azure secrets
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID; do
+            if [ -z "${!name}" ]; then
+              echo "ERROR: $name is missing or empty"
+              exit 1
+            fi
+          done
+
+      - name: Azure login with OIDC
         uses: azure/login@v3
         with:
-          auth-type: IDENTITY
+          auth-type: SERVICE_PRINCIPAL
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          allow-no-subscriptions: true
-      - name: Verify Azure Login
-        run: | 
-           echo "Checking Azure authentication..." 
-           az account show --output table 
-           echo "Azure Login Successful!"       
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-   echo "Azure Login Successful!"
-   
+      - name: Verify Azure Login
+        run: |
+          echo "Checking Azure authentication..."
+          az account show --query '{Subscription:id,Tenant:tenantId,State:state}' --output table
+          echo "Azure Login Successful!"
+
+# For tenant-only authentication without an Azure subscription, replace
+# subscription-id in the Azure login step with allow-no-subscriptions: true.
+# Do not use az account show as the verification step in that case; instead
+# verify tenant authentication using an appropriate tenant-scoped command.
