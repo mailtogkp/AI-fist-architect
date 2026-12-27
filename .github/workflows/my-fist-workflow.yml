@@ -1,9 +1,8 @@
 # File: .github/workflows/workflow.yml
+- name: Run Azure Login with User-assigned Managed Identity
+  on: [push]
 
-name: Run Azure Login with User-assigned Managed Identity
-on: [push]
-
-jobs:
+  jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
