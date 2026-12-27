@@ -24,10 +24,3 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Verify Azure authentication
-        uses: azure/cli@<commit-sha>
-        with:
-          azcliversion: <pinned-cli-version>
-          inlineScript: |
-            az account show --output table
