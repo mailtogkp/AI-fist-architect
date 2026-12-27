@@ -14,18 +14,11 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           allow-no-subscriptions: true
-      # Azure CLI Action only supports linux self-hosted runners for now.
-      # If you want to execute the Azure CLI script on a windows self-hosted runner, you can execute it directly in `run`.
-      - name: Azure CLI script
-        uses: azure/cli@v2
-        with:
-          azcliversion: latest
-          inlineScript: |
-            az account show
+      - name: Verify Azure Login
+        run: | 
+           echo "Checking Azure authentication..." 
+           az account show --output table 
+           echo "Azure Login Successful!"       
 
-      - name: Azure PowerShell script
-        uses: azure/powershell@v3
-        with:
-          azPSVersion: "latest"
-          inlineScript: |
-            Get-AzContext
+   echo "Azure Login Successful!"
+   
