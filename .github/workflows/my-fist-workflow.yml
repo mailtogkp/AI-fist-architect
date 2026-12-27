@@ -9,7 +9,6 @@ name: Azure Login and Verify
 
 on:
   push:
-  workflow_dispatch:
 
 permissions:
   id-token: write
